@@ -14,7 +14,7 @@ body{background:#545655;overflow:hidden;touch-action:none;user-select:none;-webk
 #base{position:absolute;transform:translateZ(-1px);top:0;height:100%;background:#fffaf2;box-shadow:0 28px 50px -10px rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.3)}
 .leaf{position:absolute;left:50%;top:0;height:100%;transform-style:preserve-3d;transform-origin:0 50%;cursor:grab}
 .seg{position:absolute;top:0;height:100%;transform-style:preserve-3d;transform-origin:0 50%}
-.leaf .full{position:absolute;inset:0;transform-style:preserve-3d}.leaf.on .full{display:none}.leaf:not(.on) .s0{display:none}
+.leaf .full{position:absolute;inset:0;transform-style:preserve-3d}.leaf.on .full{display:none}
 .f,.b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-repeat:no-repeat,repeat,no-repeat,no-repeat}
 .b{transform:rotateY(180deg)}
 .f i,.b i{position:absolute;inset:0;pointer-events:none;opacity:0}
@@ -72,7 +72,10 @@ function render(){
     o.el.classList.toggle('on',act);
     const z=act?.6:0;
     o.el.style.transform=`translateZ(${z}px) rotateY(${o.a}deg)`;
-    if(!act)return;
+    if(!act){ // keep strips rendered (so they are ready on the first frame of a turn) but tucked just behind the full face
+      if(vis&&o.idle!==Math.sign(o.a+90)){o.idle=Math.sign(o.a+90);o.segs.forEach((g,i)=>{g.style.transform=i?'':`translateZ(${o.a<-90?.4:-.4}px)`;g.children[0].firstChild.style.opacity=0;g.children[1].firstChild.style.opacity=0})}
+      return;}
+    o.idle=null;
     const t=Math.sin(-o.a*Math.PI/180);
     o.segs.forEach((g,i)=>{
       const b=i?o.bend*i/(K*(K-1)/2):0; // bends grow toward the edge
@@ -117,6 +120,6 @@ const end=()=>{
 book.addEventListener('pointerup',end);book.addEventListener('pointercancel',end);
 addEventListener('keydown',e=>{if(e.key=='ArrowRight')flip(1);if(e.key=='ArrowLeft')flip(-1)});
 addEventListener('resize',size);
-let done=0;for(let i=0;i<N;i++){const im=new Image();im.onload=im.onerror=()=>{done++;const l=document.getElementById('load');if(l){l.textContent='Loading… '+done+' / 24';if(done==N){l.remove();size()}}};im.src=src(i)}
+let done=0;for(let i=0;i<N;i++){const im=new Image();im.src=src(i);(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{done++;const l=document.getElementById('load');if(l){l.textContent='Loading… '+done+' / 24';if(done==N){l.remove();size()}}})}
 }
 </script></body></html>
