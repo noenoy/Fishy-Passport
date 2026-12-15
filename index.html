@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GO FISH! Passport</title>
+<meta name="claude:search" content="A page-turning flipbook of the GO FISH! Eastlake passport, 24 A5 pages. Readers grab any part of a page and drag to turn it, or click and use arrow keys, with paper texture, spine shading and a soft shadow on a dark gray background. Like an online magazine or digital brochure viewer.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#545655;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font:15px system-ui,sans-serif;color:#eee}
+#stage{position:fixed;inset:0;display:grid;place-items:center;perspective:2600px}
+#book{position:relative;transform-style:preserve-3d}
+#base{position:absolute;transform:translateZ(-1px);top:0;height:100%;background:#fffaf2;box-shadow:0 28px 50px -10px rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.3)}
+.leaf{position:absolute;left:50%;top:0;height:100%;transform-style:preserve-3d;transform-origin:0 50%;cursor:grab}
+.seg{position:absolute;top:0;height:100%;transform-style:preserve-3d;transform-origin:0 50%}
+.f,.b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-repeat:no-repeat,repeat,no-repeat,no-repeat}
+.b{transform:rotateY(180deg)}
+.f i,.b i{position:absolute;inset:0;pointer-events:none;opacity:0}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#545655;z-index:9}
+</style></head><body>
+<div id="load">Loading… 0 / 24</div>
+<div id="stage"><div id="book"><div id="base"></div></div></div>
+<script>
+{
+const N=24,L=12,SPLIT=.62,book=document.getElementById('book'),base=document.getElementById('base');
+const src=i=>`pages/p-${String(i+1).padStart(2,'0')}.jpg`;
+const noise=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .09 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
+let W=0,H=0,s=0,drag=null,anim=null;
+const leaves=[];
+for(let k=0;k<L;k++){
+  const el=document.createElement('div');el.className='leaf';
+  el.innerHTML=`<div class="seg s1"><div class="f"><i></i></div><div class="b"><i></i></div><div class="seg s2"><div class="f"><i></i></div><div class="b"><i></i></div></div></div>`;
+  book.appendChild(el);
+  const s1=el.querySelector('.s1'),s2=el.querySelector('.s2');
+  leaves.push({el,s1,s2,f1:s1.children[0],b1:s1.children[1],f2:s2.children[0],b2:s2.children[1],a:0,bend:0,hard:k==0||k==L-1});
+}
+function paint(){
+  leaves.forEach((o,k)=>{
+    const fr=src(2*k),bk=src(2*k+1);
+    const set=(el,img,px,gut)=>{el.style.backgroundImage=`${gut||'linear-gradient(transparent,transparent)'},${noise},url(${img})`;el.style.backgroundSize=`100% 100%,220px 220px,${W}px ${H}px`;el.style.backgroundPosition=`0 0,0 0,${px}px 0`};
+    set(o.f1,fr,0,'linear-gradient(to right,rgba(0,0,0,.22),rgba(0,0,0,.06) 4%,transparent 11%)');
+    set(o.f2,fr,-SPLIT*W);
+    set(o.b1,bk,-(1-SPLIT)*W,'linear-gradient(to left,rgba(0,0,0,.22),rgba(0,0,0,.06) 4%,transparent 11%)');
+    set(o.b2,bk,0);
+  });
+}
+function size(){
+  const h=Math.min(innerHeight-70,(innerWidth-40)/2*794/559);H=Math.round(h);W=Math.round(h*559/794);
+  book.style.width=2*W+'px';book.style.height=H+'px';
+  leaves.forEach(o=>{o.el.style.width=W+'px';o.s1.style.width=SPLIT*W+'px';o.s2.style.left='100%';o.s2.style.width=(1-SPLIT)*W+'px'});
+  paint();render();
+}
+function render(){
+  // continuous state: turned amount per leaf
+  let st=0;leaves.forEach(o=>st+=-o.a/180);s=st;
+  const shift=s<1?-W/2*(1-s):s>L-1?W/2*(s-(L-1)):0;
+  book.style.transform=`translateX(${shift}px)`;
+  const bl=s<1?W*(1-s):0,br=s>L-1?2*W-W*(s-(L-1)):2*W;
+  base.style.left=bl+'px';base.style.width=Math.max(0,br-bl)+'px';
+  leaves.forEach((o,k)=>{
+    const turned=o.a<-90;
+    o.el.style.zIndex=drag&&drag.o===o||anim&&anim.o===o?200:turned?k+1:100-k;
+    const z=drag&&drag.o===o||anim&&anim.o===o?30:turned?(k+1)*.4:(L-k)*.4;o.el.style.transform=`translateZ(${z}px) rotateY(${o.a}deg)`;
+    o.s2.style.transform=`rotateY(${o.bend}deg)`;
+    const t=Math.sin(-o.a*Math.PI/180),lift=Math.min(1,t*1.4);
+    const shF=`linear-gradient(to right,rgba(0,0,0,${.28*lift}),rgba(0,0,0,${.08*lift}) 60%,rgba(255,255,255,${.06*lift}))`;
+    const shB=`linear-gradient(to left,rgba(0,0,0,${.28*lift}),rgba(0,0,0,${.08*lift}) 60%,rgba(255,255,255,${.06*lift}))`;
+    for(const [el,g] of [[o.f1,shF],[o.b1,shB]]){const i=el.firstChild;i.style.background=g;i.style.opacity=lift?1:0}
+    for(const [el,g] of [[o.f2,`linear-gradient(to right,rgba(0,0,0,${.08*lift}),rgba(0,0,0,${.18*lift}))`],[o.b2,`linear-gradient(to left,rgba(0,0,0,${.08*lift}),rgba(0,0,0,${.18*lift}))`]]){const i=el.firstChild;i.style.background=g;i.style.opacity=lift?1:0}
+  });
+}
+const turnedCount=()=>leaves.filter(o=>o.a<-90).length;
+function settle(o,target,v0){
+  const from=o.a,b0=o.bend,t0=performance.now(),d=Math.max(260,Math.abs(target-from)*3.2);
+  cancelAnimationFrame(anim&&anim.id);anim={o};
+  const step=now=>{let p=Math.min(1,(now-t0)/d);const e=1-Math.pow(1-p,3);o.a=from+(target-from)*e;
+    o.bend=o.hard?0:b0*(1-e);
+    render();if(p<1)anim.id=requestAnimationFrame(step);else{o.bend=0;anim=null;render()}};
+  anim.id=requestAnimationFrame(step);
+}
+function flip(dir){if(anim||drag)return;const n=turnedCount();if(dir>0&&n<L)settle(leaves[n],-180);if(dir<0&&n>0)settle(leaves[n-1],0)}
+book.addEventListener('pointerdown',e=>{
+  if(anim)return;const r=book.getBoundingClientRect(),x=e.clientX-(r.left+W);
+  const n=turnedCount();let o,side;
+  if(x>0&&n<L){o=leaves[n];side=1}else if(x<0&&n>0){o=leaves[n-1];side=-1}else return;
+  const x0=Math.max(.22*W,Math.min(W,Math.abs(x)));
+  drag={o,side,x0,gy:(e.clientY-r.top)/H,lead:Math.abs(x)>SPLIT*W,sx:e.clientX,moved:false,lt:performance.now(),lx:e.clientX,v:0,spineX:r.left+W};
+  book.setPointerCapture(e.pointerId);o.el.style.cursor='grabbing';
+});
+book.addEventListener('pointermove',e=>{
+  if(!drag)return;const d=drag,now=performance.now();
+  if(Math.abs(e.clientX-d.sx)>4)d.moved=true;if(!d.moved)return;
+  d.v=(e.clientX-d.lx)/Math.max(1,now-d.lt);d.lx=e.clientX;d.lt=now;
+  const x=e.clientX-d.spineX;let c=Math.max(-1,Math.min(1,x/d.x0));
+  let ang=Math.acos(c)*180/Math.PI; // 0 = flat right, 180 = flat left
+  d.o.a=-ang;
+  const t=Math.sin(ang*Math.PI/180);
+  d.o.bend=d.o.hard?0:(d.lead?-1:1)*14*t*d.side;
+  render();
+});
+const end=e=>{
+  if(!drag)return;const d=drag;drag=null;d.o.el.style.cursor='';
+  if(!d.moved){render();flip(d.side);return}
+  let target=d.o.a<-90?-180:0;
+  if(Math.abs(d.v)>.5)target=d.v<0?-180:0;
+  settle(d.o,target);
+};
+book.addEventListener('pointerup',end);book.addEventListener('pointercancel',end);
+addEventListener('keydown',e=>{if(e.key=='ArrowRight')flip(1);if(e.key=='ArrowLeft')flip(-1)});
+addEventListener('resize',size);
+let done=0;for(let i=0;i<N;i++){const im=new Image();im.onload=im.onerror=()=>{done++;const l=document.getElementById('load');if(l){l.textContent='Loading… '+done+' / 24';if(done==N){l.remove();size()}}};im.src=src(i)}
+}
+</script></body></html>
