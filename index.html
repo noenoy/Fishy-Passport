@@ -62,10 +62,12 @@ function render(){
   const n=leaves.filter(o=>o.a<=-179.9).length,m=leaves.filter(o=>o.a>-0.1).length;
   const bl=n>0?0:W,br=m>0?2*W:W;
   base.style.left=bl+'px';base.style.width=Math.max(0,br-bl)+'px';
+  const ao=drag?drag.o:anim?anim.o:null,ai=ao?leaves.indexOf(ao):-1,tc=turnedCount();
   leaves.forEach((o,k)=>{
-    const act=drag&&drag.o===o||anim&&anim.o===o,turned=o.a<-90;
+    const act=k===ai,vis=ai>=0?Math.abs(k-ai)<=1:(k===tc-1||k===tc);
+    o.el.style.display=vis?'':'none';
     o.el.classList.toggle('on',act);
-    const z=act?30:turned?(k+1)*.4:(L-k)*.4;
+    const z=act?3:0;
     o.el.style.transform=`translateZ(${z}px) rotateY(${o.a}deg)`;
     if(!act)return;
     const t=Math.sin(-o.a*Math.PI/180);
