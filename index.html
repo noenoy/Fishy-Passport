@@ -10,6 +10,7 @@ html,body{height:100%;margin:0}
 body{background:#545655;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font:15px system-ui,sans-serif;color:#eee}
 #stage{position:fixed;inset:0;display:grid;place-items:center;perspective:6000px}
 #book{position:relative;transform-style:preserve-3d}
+#spine{position:absolute;top:0;height:100%;width:16px;transform:translateZ(-.5px);background:linear-gradient(to right,#e9e3d6,#bdb6a8 50%,#e9e3d6)}
 #base{position:absolute;transform:translateZ(-1px);top:0;height:100%;background:#fffaf2;box-shadow:0 28px 50px -10px rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.3)}
 .leaf{position:absolute;left:50%;top:0;height:100%;transform-style:preserve-3d;transform-origin:0 50%;cursor:grab}
 .seg{position:absolute;top:0;height:100%;transform-style:preserve-3d;transform-origin:0 50%}
@@ -20,10 +21,10 @@ body{background:#545655;overflow:hidden;touch-action:none;user-select:none;-webk
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#545655;z-index:9}
 </style></head><body>
 <div id="load">Loading… 0 / 24</div>
-<div id="stage"><div id="book"><div id="base"></div></div></div>
+<div id="stage"><div id="book"><div id="base"></div><div id="spine"></div></div></div>
 <script>
 {
-const N=24,L=12,K=6,book=document.getElementById('book'),base=document.getElementById('base');
+const N=24,L=12,K=6,book=document.getElementById('book'),base=document.getElementById('base'),spine=document.getElementById('spine');
 const src=i=>`pages/p-${String(i+1).padStart(2,'0')}.jpg`;
 const noise=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .09 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
 const GF='linear-gradient(to right,rgba(0,0,0,.22),rgba(0,0,0,.06) 4%,transparent 11%)',GB='linear-gradient(to left,rgba(0,0,0,.22),rgba(0,0,0,.06) 4%,transparent 11%)';
@@ -43,9 +44,10 @@ function paint(){
     const fr=src(2*k),bk=src(2*k+1);
     setBg(o.full.children[0],fr,0,GF);setBg(o.full.children[1],bk,0,GB);
     o.segs.forEach((g,i)=>{
-      g.style.width=(sw+(i<K-1?1.5:0))+'px';g.style.left=i?sw+'px':'0';
+      const ex=i?0:2;g.style.width=(sw+(i<K-1?1.5:0)+ex)+'px';g.style.left=i?(sw+2*(i==1))+'px':-ex+'px';
       setBg(g.children[0],fr,-i*sw,GF);
       setBg(g.children[1],bk,-(W-(i+1)*sw)-(i<K-1?1.5:0),GB);
+      if(!i){g.children[0].style.backgroundSize=g.children[1].style.backgroundSize=`${W+ex+1.5}px ${H}px,220px 220px,${W+ex+1.5}px ${H}px`}
     });
   });
 }
@@ -59,15 +61,16 @@ function render(){
   let s=0;leaves.forEach(o=>s+=-o.a/180);
   const shift=s<1?-W/2*(1-s):s>L-1?W/2*(s-(L-1)):0;
   book.style.transform=`translateX(${shift}px)`;
-  const n=leaves.filter(o=>o.a<=-179.9).length,m=leaves.filter(o=>o.a>-0.1).length;
-  const bl=n>0?0:W,br=m>0?2*W:W;
-  base.style.left=bl+'px';base.style.width=Math.max(0,br-bl)+'px';
   const ao=drag?drag.o:anim?anim.o:null,ai=ao?leaves.indexOf(ao):-1,tc=turnedCount();
+  const leftHas=ai>=0?ai>0:tc>0,rightHas=ai>=0?ai<L-1:tc<L;
+  const bl=leftHas?0:W-2,br=rightHas?2*W:W+2;
+  base.style.left=bl+'px';base.style.width=Math.max(0,br-bl)+'px';
+  spine.style.left=(W-8)+'px';spine.style.display=(leftHas||ai>=0)&&(rightHas||ai>=0)?'':'none';
   leaves.forEach((o,k)=>{
     const act=k===ai,vis=ai>=0?Math.abs(k-ai)<=1:(k===tc-1||k===tc);
     o.el.style.display=vis?'':'none';
     o.el.classList.toggle('on',act);
-    const z=act?3:0;
+    const z=act?.6:0;
     o.el.style.transform=`translateZ(${z}px) rotateY(${o.a}deg)`;
     if(!act)return;
     const t=Math.sin(-o.a*Math.PI/180);
